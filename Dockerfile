@@ -33,6 +33,7 @@ RUN mkdir -p /app/tiktoken-cache && \
 ARG NEXT_PUBLIC_API_URL=https://note.learnfor.me
 WORKDIR /app/frontend
 RUN npm ci
+ENV NEXT_PUBLIC_API_URL=https://note.learnfor.me
 RUN npm run build
 WORKDIR /app
 
