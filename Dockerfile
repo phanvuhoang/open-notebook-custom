@@ -1,4 +1,4 @@
-# Stage 1: Clone lfnovo source and build with custom URL
+# Stage 1: Clone source + build with custom URL
 FROM python:3.12-slim-bookworm AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
@@ -9,7 +9,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
 
-ENV MAKEFLAGS="-j$(nproc)"
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV UV_COMPILE_BYTECODE=1
@@ -17,23 +16,23 @@ ENV UV_LINK_MODE=copy
 
 WORKDIR /app
 
-# Clone source from upstream
+# Clone source from upstream (include dotfiles with cp -a)
 RUN git clone --depth 1 https://github.com/lfnovo/open-notebook.git /tmp/src \
-    && cp -r /tmp/src/* /app/ \
+    && cp -a /tmp/src/. /app/ \
     && rm -rf /tmp/src
 
 # Python dependencies
 RUN uv sync --frozen --no-dev
 
+# Prepare tiktoken cache
 ENV TIKTOKEN_CACHE_DIR=/app/tiktoken-cache
 RUN mkdir -p /app/tiktoken-cache && \
     .venv/bin/python -c "import tiktoken; tiktoken.get_encoding('o200k_base')"
 
-# Build frontend with custom API URL
-ARG NEXT_PUBLIC_API_URL=https://note.learnfor.me
+# Build frontend with API URL baked in
+ENV NEXT_PUBLIC_API_URL=https://note.learnfor.me
 WORKDIR /app/frontend
 RUN npm ci
-ENV NEXT_PUBLIC_API_URL=https://note.learnfor.me
 RUN npm run build
 WORKDIR /app
 
