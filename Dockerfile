@@ -2,6 +2,7 @@
 FROM python:3.12-slim-bookworm AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+COPY patches/ /patches/
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl build-essential git \
@@ -19,7 +20,9 @@ WORKDIR /app
 
 RUN git clone --depth 1 https://github.com/lfnovo/open-notebook.git /tmp/src \
     && cp -a /tmp/src/. /app/ \
-    && rm -rf /tmp/src
+    && rm -rf /tmp/src \
+    && cp /patches/ui/dialog.tsx /app/frontend/src/components/ui/dialog.tsx \
+    && cp /patches/ui/alert-dialog.tsx /app/frontend/src/components/ui/alert-dialog.tsx
 
 RUN uv sync --frozen --no-dev
 RUN mkdir -p /app/tiktoken-cache && \
